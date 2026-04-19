@@ -1,121 +1,158 @@
 import 'package:flutter/material.dart';
 import '../../database/database_helper.dart';
-import 'marksheet_view.dart';
 
 class GenerateMarksheetPage extends StatefulWidget {
-  const GenerateMarksheetPage({super.key});
-
   @override
   _GenerateMarksheetPageState createState() => _GenerateMarksheetPageState();
 }
 
 class _GenerateMarksheetPageState extends State<GenerateMarksheetPage> {
-  TextEditingController rollController = TextEditingController();
+  List<Map<String, dynamic>> students = [];
+  List<Map<String, dynamic>> subjects = [];
 
-  String name = "";
-  String course = "";
-  String selectedGrade = "";
-  int marks = 0;
+  int? selectedStudentId; // ✅ FIXED
+  Map<String, dynamic>? selectedStudent;
 
-  // Grade → Marks mapping
-  final Map<String, int> gradeMarks = {
-    "O": 90,
-    "A+": 80,
-    "A": 70,
-    "B": 60,
-    "C": 50,
-  };
+  Map<String, TextEditingController> controllers = {};
 
-  Future<void> fetchStudent() async {
-    int roll = int.tryParse(rollController.text) ?? 0;
+  bool loading = true;
 
-    final student = await DatabaseHelper.getStudent(roll);
-
-    if (student != null) {
-      setState(() {
-        name = student['name'];
-        course = student['course'];
-      });
-    } else {
-      setState(() {
-        name = "Not Found";
-        course = "";
-      });
-    }
+  @override
+  void initState() {
+    super.initState();
+    loadStudents();
   }
 
-  void updateMarks(String grade) {
+  // 🔹 LOAD STUDENTS
+  Future<void> loadStudents() async {
+    final data = await DatabaseHelper.getAllStudents();
+
     setState(() {
-      selectedGrade = grade;
-      marks = gradeMarks[grade]!;
+      students = data;
+      loading = false;
     });
+  }
+
+  // 🔹 LOAD SUBJECTS
+  Future<void> loadSubjects(String course) async {
+    final data = await DatabaseHelper.getSubjects(course);
+
+    controllers.clear();
+
+    for (var s in data) {
+      controllers[s['subject_name']] = TextEditingController();
+    }
+
+    setState(() {
+      subjects = data;
+    });
+  }
+
+  // 🔹 SAVE MARKS
+  Future<void> saveMarks() async {
+    if (selectedStudentId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Select student first")));
+      return;
+    }
+
+    for (var entry in controllers.entries) {
+      int marks = int.tryParse(entry.value.text) ?? 0;
+
+      await DatabaseHelper.saveMark(selectedStudentId!, entry.key, marks);
+    }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text("Marks Saved Successfully")));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Generate Marksheet")),
-      body: Padding(
-        padding: EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: rollController,
-              decoration: InputDecoration(labelText: "Enter Roll Number"),
-            ),
+    if (loading) {
+      return Center(child: CircularProgressIndicator());
+    }
 
-            SizedBox(height: 10),
+    return Padding(
+      padding: EdgeInsets.all(20),
+      child: Card(
+        elevation: 5,
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Text(
+                "Generate Marksheet",
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
 
-            ElevatedButton(
-              onPressed: fetchStudent,
-              child: Text("Fetch Student"),
-            ),
+              SizedBox(height: 20),
 
-            SizedBox(height: 20),
-
-            Text("Name: $name"),
-            Text("Course: $course"),
-
-            SizedBox(height: 20),
-
-            DropdownButton<String>(
-              hint: Text("Select Grade"),
-              value: selectedGrade.isEmpty ? null : selectedGrade,
-              items: gradeMarks.keys.map((grade) {
-                return DropdownMenuItem(value: grade, child: Text(grade));
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) updateMarks(value);
-              },
-            ),
-
-            SizedBox(height: 20),
-
-            Text("Marks: $marks", style: TextStyle(fontSize: 18)),
-
-            SizedBox(height: 20),
-
-            ElevatedButton(
-              onPressed: () {
-                int roll = int.tryParse(rollController.text) ?? 0;
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => MarksheetView(
-                      name: name,
-                      course: course,
-                      rollNo: roll,
-                      grade: selectedGrade,
-                      marks: marks,
+              // 🔥 STUDENT DROPDOWN (FIXED)
+              DropdownButtonFormField<int>(
+                decoration: InputDecoration(
+                  labelText: "Select Student",
+                  border: OutlineInputBorder(),
+                ),
+                value: students.any((s) => s['id'] == selectedStudentId)
+                    ? selectedStudentId
+                    : null,
+                items: students.map((student) {
+                  return DropdownMenuItem<int>(
+                    value: student['id'],
+                    child: Text(
+                      "${student['name']} (Roll: ${student['roll_no']})",
                     ),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    selectedStudentId = value;
+
+                    selectedStudent = students.firstWhere(
+                      (s) => s['id'] == value,
+                    );
+
+                    subjects = [];
+                  });
+
+                  if (selectedStudent != null) {
+                    loadSubjects(selectedStudent!['course']);
+                  }
+                },
+              ),
+
+              SizedBox(height: 20),
+
+              // 🔥 SUBJECT INPUTS
+              if (subjects.isEmpty) Text("Select student to load subjects"),
+
+              if (subjects.isNotEmpty)
+                Expanded(
+                  child: ListView(
+                    children: subjects.map((s) {
+                      return Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: TextField(
+                          controller: controllers[s['subject_name']],
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: s['subject_name'],
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
-                );
-              },
-              child: Text("Generate Marksheet"),
-            ),
-          ],
+                ),
+
+              SizedBox(height: 10),
+
+              // 🔥 SAVE BUTTON
+              ElevatedButton(onPressed: saveMarks, child: Text("Save Marks")),
+            ],
+          ),
         ),
       ),
     );
