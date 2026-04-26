@@ -27,7 +27,17 @@ class AdminDashboard extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => AddCoursePage()),
+                      MaterialPageRoute(builder: (_) => Scaffold(
+                        backgroundColor: const Color(0xFF0A1628),
+                        appBar: AppBar(
+                          title: const Text('Add Course'),
+                          backgroundColor: Colors.transparent,
+                          elevation: 0,
+                          iconTheme: const IconThemeData(color: Colors.white),
+                          titleTextStyle: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                        body: AddCoursePage(),
+                      )),
                     );
                   },
                 ),
@@ -38,7 +48,17 @@ class AdminDashboard extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => GenerateMarksheetPage(),
+                        builder: (_) => Scaffold(
+                          backgroundColor: const Color(0xFF0A1628),
+                          appBar: AppBar(
+                            title: const Text('Generate Marksheet'),
+                            backgroundColor: Colors.transparent,
+                            elevation: 0,
+                            iconTheme: const IconThemeData(color: Colors.white),
+                            titleTextStyle: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                          body: GenerateMarksheetPage(),
+                        ),
                       ),
                     );
                   },

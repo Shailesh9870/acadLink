@@ -15,11 +15,14 @@ class _AdminMarksEntryState extends State<AdminMarksEntry> {
 
   Future<void> fetchStudent() async {
     final data = await DatabaseHelper.getStudent(
-      int.parse(rollController.text),
+      rollController.text.trim(),
     );
 
     if (data != null) {
-      final subs = await DatabaseHelper.getSubjects(data['course']);
+      final subs = await DatabaseHelper.getSubjectsBySemester(
+        data['course'],
+        data['semester'],
+      );
 
       setState(() {
         student = data;
