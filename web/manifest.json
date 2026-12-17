@@ -1,6 +1,6 @@
 {
-    "name": "college_management_system",
-    "short_name": "college_management_system",
+    "name": "AcadLink",
+    "short_name": "AcadLink",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:college_management_system/utils/hash_helper.dart';
+import 'package:AcadLink/utils/hash_helper.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

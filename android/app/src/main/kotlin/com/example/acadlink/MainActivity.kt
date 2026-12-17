@@ -1,4 +1,4 @@
-package com.example.college_management_system
+package com.example.acadlink
 
 import io.flutter.embedding.android.FlutterActivity
 
